@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+@plugin 'daisyui' {
+  themes: light --default;
+}
+
+/* Tema de alto contraste (WCAG 1.4.6 AAA como mejora para baja visión). */
+@plugin 'daisyui/theme' {
+  name: 'contraste';
+  color-scheme: dark;
+  --color-base-100: #000000;
+  --color-base-200: #111111;
+  --color-base-300: #333333;
+  --color-base-content: #ffffff;
+  --color-primary: #ffff00;
+  --color-primary-content: #000000;
+  --color-secondary: #00ffff;
+  --color-secondary-content: #000000;
+  --color-accent: #00ff00;
+  --color-accent-content: #000000;
+  --color-neutral: #222222;
+  --color-neutral-content: #ffffff;
+  --color-info: #66ccff;
+  --color-info-content: #000000;
+  --color-success: #00ff66;
+  --color-success-content: #000000;
+  --color-warning: #ffcc00;
+  --color-warning-content: #000000;
+  --color-error: #ff6666;
+  --color-error-content: #000000;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --border: 2px;
+}
+
+:root {
+  scroll-padding-top: 5rem; /* WCAG 2.4.11: el foco no queda tapado por la cabecera fija */
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-base-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
