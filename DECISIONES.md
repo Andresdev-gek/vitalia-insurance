@@ -1,8 +1,7 @@
 # Registro de decisiones — DS-FE-20261119-32hp
 
 Fecha y hora de inicio: 02/12/2026 14:39:03  
-Fecha y hora límite: 02/12/2026 16:38:00  
-Fin de la Parte 1: 15:48 aproximadamente (según el historial de commits)
+Fecha y hora límite: 02/12/2026 16:38:00
 
 ## Supuestos
 
