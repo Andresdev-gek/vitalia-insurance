@@ -29,6 +29,12 @@ Levanta dos procesos: la API simulada en `http://localhost:3000` y la aplicació
 
 Por separado: `npm run mock-api` (solo la API).
 
+### Sesión y usuario
+
+No hay pantalla de login. Como en el contrato, el gateway autentica antes de cargar la aplicación y la aplicación nunca maneja credenciales. La API simulada arranca con una sesión activa de la coordinadora **Marcela Torres** (`coord.centro2`, regional Centro), cuyo nombre se ve en el encabezado. Con ella funcionan las dos pantallas: `/bandeja` y `/radicar`.
+
+La sesión vence a los 10 minutos sin peticiones, o al forzar el error 401. Para reactivarla, abre `http://localhost:4200/ingresar`, que simula el ingreso del gateway y no pide usuario ni contraseña. El rol solo cambia lo que dice el encabezado (ver «Rol analista» más abajo).
+
 ## Probar
 
 | Comando | Qué ejecuta |
