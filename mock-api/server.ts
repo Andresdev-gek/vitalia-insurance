@@ -1,4 +1,4 @@
-// Simulated Vitalia back-end (contract: CONTEXT.md §4.2). Run with `npm run mock-api`.
+// Simulated Vitalia back-end (3 endpoints under /api/v1). Run with `npm run mock-api`.
 // Zero dependencies: Node >= 22.18 runs TypeScript natively.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -18,7 +18,7 @@ interface Scenario {
   sitesWithoutResponse: string[];
   forceError: { type: ProblemType; times: number } | null;
   role: 'COORDINADOR' | 'ANALISTA';
-  /** The real gateway allows 30 per user per minute (CONTEXT.md §4.2). */
+  /** The real gateway allows 30 per user per minute. */
   rateLimitPerMinute: number;
 }
 

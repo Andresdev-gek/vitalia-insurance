@@ -7,7 +7,7 @@ export interface Service {
   readonly name: string;
 }
 
-/** Vitalia service catalog (CONTEXT.md §4.1). Names are user-facing Spanish. */
+/** Vitalia service catalog (internal codes). Names are user-facing Spanish. */
 export const SERVICE_CATALOG: readonly Service[] = [
   { code: 'SRV-0108', name: 'Colecistectomía por laparoscopia' },
   { code: 'SRV-0215', name: 'Ecografía abdominal total' },

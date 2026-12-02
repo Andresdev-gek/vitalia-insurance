@@ -6,7 +6,7 @@ import type { FilingCommand, FilingReceipt } from '../domain/filing';
 import { RequestsRepository, type RequestsPage, type RequestsQuery } from '../application/ports/requests.repository';
 import { mapProblem } from './problem-mapper';
 
-/** Wire format of the contract (CONTEXT.md §4.2). Kept private to this adapter. */
+/** Wire format of the back-end contract. Kept private to this adapter. */
 interface RequestDto {
   id: string;
   radicado_en: string;

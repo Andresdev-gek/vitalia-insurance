@@ -1,4 +1,4 @@
-// Deterministic data set for the simulated API (CONTEXT.md §4.1).
+// Deterministic data set for the simulated API.
 // Records are a pure function of (SEED, index): only compact typed arrays live in memory,
 // full JSON objects are built per page.
 

@@ -2,7 +2,7 @@
 
 ## Qué pasó
 
-Una coordinadora buscó «ramirez» y reasignó la solicitud AUT-2026-0031907 de Rosa Rueda Pinto, que no corresponde a esa búsqueda. El registro de la sesión `c-77` (CONTEXT.md §4.1) permite reconstruir la secuencia. Las líneas se citan por su número.
+Una coordinadora buscó «ramirez» y reasignó la solicitud AUT-2026-0031907 de Rosa Rueda Pinto, que no corresponde a esa búsqueda. El registro de la sesión `c-77` permite reconstruir la secuencia. Las líneas se citan por su número.
 
 ## Cronología relevante
 
