@@ -4,231 +4,85 @@ Inicio: 15:19 · Fin de la Parte 1: 15:48 · Fin: 16:20 (horas aproximadas, toma
 
 ## Supuestos
 
-| # | Supuesto | Por qué lo asumí | Qué cambiaría si es falso |
-|---|---|---|---|
-| S-01 | «Por vencer» significa que queda el 25 % o menos del plazo de la prioridad (1,5 h para urgente, 12 h para prioritaria, 30 h para programada). | El enunciado no da el umbral. Una fracción del plazo trata igual a las tres prioridades. | Cambiar `DUE_SOON_FRACTION` en `domain/authorization-request.ts`. Es una constante con pruebas. |
-| S-02 | Las solicitudes con fecha límite pasada siguen abiertas y se marcan «Vencida». | Los datos piden `radicado_en` en los últimos 6 días y plazos de 6 h a 5 días, así que muchas ya vencieron. «Abierta» es solo el estado. | Si la API las excluyera, no habría etiqueta «Vencida». |
-| S-03 | La búsqueda exige 3 caracteres como mínimo. | Las consultas cortas recorren más filas en las 5 sedes y fueron las más lentas del incidente (3,8 s). | Cambiar `MIN_SEARCH_LENGTH`. |
-| S-04 | La bandeja ordena siempre por `fecha_limite` ascendente. | Las coordinadoras piden ver primero lo más urgente. | Agregar un selector de orden (el contrato ya admite `orden`). |
-| S-05 | No se muestra el filtro por prioridad ni la reasignación. | El enunciado pide ver, buscar y distinguir las por vencer. No pide filtrar ni reasignar. | Agregar parámetro `prioridad` al puerto y un control en la bandeja. |
-| S-06 | La búsqueda ignora tildes y mayúsculas en la API simulada. | En el incidente «ramirez» encontró 37 filas, así que debe coincidir con «Ramírez». | Ninguno en el front-end: la búsqueda la hace el servidor. |
-| S-07 | El detalle de la solicitud no lleva el id en la URL. | El enunciado prohíbe datos de la solicitud en la URL de la aplicación. | Si negocio acepta un identificador opaco, se puede usar una ruta con parámetro. |
-| S-08 | Un solo usuario simulado y una sesión. | Es una API simulada para una prueba. | Ninguno para la entrega. |
+| # | Supuesto | Qué cambiaría si es falso |
+|---|---|---|
+| S-01 | «Por vencer» es cuando queda el 25 % o menos del plazo de la prioridad. El enunciado no da el umbral y una fracción trata igual a las tres prioridades. | Se cambia la constante `DUE_SOON_FRACTION` del dominio. |
+| S-02 | Una solicitud con la fecha límite pasada sigue abierta y se marca «Vencida». Los datos piden radicados de los últimos 6 días con plazos de 6 horas a 5 días, así que muchas ya vencieron. | Sin la etiqueta, si la API las excluyera. |
+| S-03 | La búsqueda exige 3 caracteres. Las consultas cortas fueron las más lentas del incidente. | Se cambia `MIN_SEARCH_LENGTH`. |
+| S-04 | La bandeja ordena siempre por fecha límite ascendente, porque las coordinadoras quieren ver primero lo más urgente. | Se agrega un selector de orden. |
+| S-05 | No hay filtro por prioridad ni reasignación, porque el enunciado no los pide. | Se agrega el parámetro `prioridad` al puerto. |
+| S-06 | La búsqueda ignora tildes y mayúsculas, porque «ramirez» encontró 37 filas en el incidente. | Nada en el front-end: busca el servidor. |
+| S-07 | El detalle de una solicitud no lleva el id en la URL, porque el enunciado prohíbe datos de la solicitud ahí. | Si negocio acepta un identificador opaco, se usa una ruta con parámetro. |
 
 ## Decisiones
 
-### D-01 Angular 22 con signals y componentes standalone
-- **Tema:** stack
-- **Contexto:** El enunciado admite Angular, React o Vue. El equipo lo mantendrán personas que se inician.
-- **Alternativas consideradas:** React (ecosistema enorme, pero exige elegir muchas librerías y convenciones). Vue (curva suave, menos estructura impuesta). Angular (opinionado: DI, rutas, HTTP y pruebas vienen incluidos).
-- **Decisión:** Angular 22, sin NgModules, con signals para el estado.
-- **Por qué:** Una estructura impuesta reduce las decisiones que un desarrollador junior debe tomar y hace que las capas del diseño hexagonal tengan un sitio natural (DI para enlazar puertos con adaptadores).
-- **Consecuencias y trade-offs:** Más código de arranque que Vue. Angular pesa más, pero el JS inicial queda en 81,55 kB comprimido, lejos del tope de 250 KB.
-- **Dónde se ve:** `package.json`, `src/app/app.config.ts`.
+### Stack y dependencias
 
-### D-02 Arquitectura hexagonal en cuatro carpetas
-- **Tema:** arquitectura
-- **Contexto:** El back-end real reemplazará a la API simulada. Las reglas del negocio no deben depender de HTTP ni de Angular.
-- **Alternativas consideradas:** Carpetas por función (`features/inbox`, `features/filing`) con todo adentro: simple, pero mezcla reglas y HTTP. Arquitectura por capas sin puertos: se acopla al `HttpClient`.
-- **Decisión:** `domain` (puro), `application` (stores y puertos), `infrastructure` (adaptadores HTTP), `presentation` (componentes). Los puertos son clases abstractas y se enlazan en `app.config.ts`.
-- **Por qué:** Cambiar la API simulada por la real, o el contrato, toca solo `infrastructure`. Las pruebas de las reglas y de los stores no necesitan Angular HTTP ni DOM.
-- **Consecuencias y trade-offs:** Más archivos y un mapeo entre el formato del contrato (español, `snake_case`) y el dominio (inglés). Se acepta por el aislamiento.
-- **Dónde se ve:** `src/app/domain`, `application`, `infrastructure`, `presentation`.
+Se eligió Angular 22 con componentes standalone y signals. El equipo que lo mantendrá incluye personas que se inician, y Angular impone una estructura (inyección de dependencias, rutas, cliente HTTP) que reduce las decisiones que cada quien debe tomar. React y Vue eran opciones válidas, pero exigían escoger más piezas por cuenta propia. El costo es más código de arranque, aunque el JavaScript inicial quedó en 81,55 kB comprimidos, lejos del límite de 250 KB.
 
-### D-03 Atomic Design en la presentación
-- **Tema:** diseño
-- **Contexto:** Dos pantallas hoy, más mañana. Hay piezas repetidas (insignias, campos, alertas).
-- **Alternativas consideradas:** Componentes por pantalla sin jerarquía (rápido, se duplica). Biblioteca de diseño propia (excesiva para dos pantallas).
-- **Decisión:** `atoms` (insignias, alerta), `molecules` (campo de formulario, buscador, celda de fecha límite), `organisms` (tabla, formulario, diálogo) y `pages`.
-- **Por qué:** Cada nivel tiene una responsabilidad clara y una persona nueva sabe dónde poner un componente.
-- **Consecuencias y trade-offs:** Hay que decidir el nivel de cada pieza. Es poco costoso con pocos componentes.
-- **Dónde se ve:** `src/app/presentation`.
+Para los estilos se usó Tailwind 4 con daisyUI 5. daisyUI da componentes con buen contraste y tamaño táctil, y permite definir temas, lo que sirvió para crear un tema de alto contraste que el usuario activa con un botón. Angular Material se descartó por peso y por traer un estilo propio; escribir el CSS a mano se descartó por el tiempo.
 
-### D-04 Estilos con Tailwind 4 y daisyUI 5
-- **Tema:** diseño
-- **Contexto:** No se espera diseño de alta fidelidad. Se pide accesibilidad y diseño adaptable.
-- **Alternativas consideradas:** Angular Material (accesible, pero pesado y con estilo propio). CSS propio (control total, mucho trabajo). daisyUI (clases semánticas sobre Tailwind, temas).
-- **Decisión:** daisyUI con el tema `light` y un tema propio `contraste` (alto contraste) que el usuario activa con un botón.
-- **Por qué:** Componentes listos con buen contraste y tamaño táctil, y un tema alterno barato para baja visión.
-- **Consecuencias y trade-offs:** CSS de 9,67 kB comprimido. Dependencia de una biblioteca de clases.
-- **Dónde se ve:** `src/styles.css`.
+El virtual scroll viene de Angular CDK, que ya es parte del ecosistema y evita escribir y mantener una lista virtualizada propia. RxJS se usa solo donde hace falta (debounce, cancelación y concurrencia limitada de la búsqueda). Todo lo demás es signals.
 
-### D-05 La API simulada es un servidor Node real, no un interceptor dentro de la aplicación
-- **Tema:** pruebas
-- **Contexto:** El enunciado exige simular 3 endpoints, errores del contrato, latencia configurable y 50.000 registros deterministas.
-- **Alternativas consideradas:** Interceptor HTTP que responde en el navegador (más simple, pero el código simulado viaja en el bundle y no prueba cookies, 429 reales ni cancelación de red). MSW (buena herramienta, dependencia extra). Servidor Node propio (sin dependencias, mismo dominio con proxy).
-- **Decisión:** `mock-api/server.ts` con `node:http`, ejecutado con el soporte nativo de TypeScript de Node 22.18 o superior. La aplicación lo ve a través de `proxy.conf.json`.
-- **Por qué:** Se comporta como el gateway: cookie XSRF, verificación CSRF, sesión que vence a los 10 minutos, límite de 30 por minuto con `Retry-After`. El código simulado no entra al bundle.
-- **Consecuencias y trade-offs:** Hay dos procesos (`concurrently`). Requiere Node reciente. Los endpoints `/__mock/*` son solo de desarrollo.
-- **Dónde se ve:** `mock-api/`, `proxy.conf.json`, README.
+Para las pruebas se usan Vitest (el ejecutor de Angular), Playwright y `@axe-core/playwright`. Playwright cubre los tres navegadores exigidos y permite medir interacciones y memoria, así que un solo marco sirve para flujos, accesibilidad y rendimiento. Cypress se descartó por su soporte de Firefox y Edge.
 
-### D-06 Datos generados como función de (semilla, índice)
-- **Tema:** datos
-- **Contexto:** 50.000 solicitudes de unos 600 bytes son 30 MB en JSON, y la simulada vive junto a una pestaña con tope de memoria.
-- **Alternativas consideradas:** Generar 50.000 objetos al arrancar (simple, ocupa decenas de MB). Archivo JSON pregenerado en el repositorio (pesado).
-- **Decisión:** Cada solicitud es una función pura de la semilla y su índice. En memoria solo hay arreglos tipados con prioridad y fecha, y el orden precalculado. El objeto JSON se arma por página.
-- **Por qué:** Reparto exacto (10/30/60 % de prioridad, 5 sedes por igual) y determinista, con poca memoria.
-- **Consecuencias y trade-offs:** El generador es menos obvio que un bucle simple.
-- **Dónde se ve:** `mock-api/dataset.ts`.
+No se instaló Dexie ni se usó IndexedDB. El enunciado prohíbe guardar datos del afiliado en el navegador y nada de lo pedido lo necesita. Ponytail (reglas de estilo para el asistente que escribió el código) está instalado como guía en `.kiro/steering` y no es dependencia del proyecto.
 
-### D-07 Bandeja con virtual scroll y páginas bajo demanda
-- **Tema:** rendimiento
-- **Contexto:** Recorrer 50.000 solicitudes sin degradar la interfaz, 200 ms de INP y 300 MB de memoria. El piloto tardó 612 ms de INP con 200 filas.
-- **Alternativas consideradas:** Paginación clásica (el enunciado pide recorrerlas «desde la misma vista»). Cargar todo (30 MB por la red, 3 a 4 s por página y límite de 30 peticiones por minuto). Scroll infinito sin virtualización (el DOM crece sin límite).
-- **Decisión:** `CdkVirtualScrollViewport` con un arreglo de 50.000 posiciones, vacías hasta que llega su página. Se piden páginas de 100 filas según la zona visible, con espera de 120 ms y dos peticiones simultáneas. Las filas pendientes se ven como esqueleto.
-- **Por qué:** El DOM tiene siempre unas pocas filas. La barra de desplazamiento representa los 50.000 elementos y se puede saltar a cualquier punto.
-- **Consecuencias y trade-offs:** Alto de fila fijo (R-04). Las páginas cargadas no se descartan (R-09). Dependo de que el total sea estable entre páginas (R-02).
-- **Dónde se ve:** `application/inbox.store.ts`, `presentation/organisms/requests-table.*`.
+### API simulada
 
-### D-08 Búsqueda: la última petición gana
-- **Tema:** patrón
-- **Contexto:** INC-2291 (ver `INCIDENTE.md`).
-- **Alternativas consideradas:** Ignorar respuestas viejas comparando un contador (funciona, pero la petición sigue viva). Solo debounce (reduce, no elimina el desorden). `switchMap` con estado único (cancela y liga filas con consulta).
-- **Decisión:** `switchMap` por «generación», espera de 300 ms, mínimo de 3 caracteres, y un solo objeto de estado con la consulta y sus filas.
-- **Por qué:** Elimina la causa raíz (orden de llegada) y reduce las peticiones.
-- **Consecuencias y trade-offs:** Hay un parpadeo corto al buscar: las filas viejas se ocultan para que no se pueda actuar sobre ellas.
-- **Dónde se ve:** `InboxStore`, prueba «ignores the late response of an older query».
+La API es un servidor Node (`mock-api/`) sin dependencias, y la aplicación lo ve a través del proxy de desarrollo, con el mismo dominio que el contrato. Se prefirió a un interceptor dentro de la aplicación porque así el código simulado no viaja en el bundle y se pueden probar comportamientos reales: cookie XSRF, verificación del encabezado CSRF, sesión que vence a los 10 minutos sin peticiones y límite de 30 peticiones por minuto con `Retry-After`. MSW habría servido, pero agregaba una dependencia.
 
-### D-09 Estado con signals y RxJS solo para el flujo asíncrono
-- **Tema:** patrón
-- **Contexto:** «Signals first». La búsqueda necesita debounce, cancelación y concurrencia limitada.
-- **Alternativas consideradas:** NgRx (potente, pesado para dos pantallas). Solo signals con `effect` y `fetch` (cancelación manual y más frágil). Signals para el estado y RxJS para el flujo.
-- **Decisión:** `signal` y `computed` para todo lo que se lee en la plantilla. RxJS (`switchMap`, `debounceTime`, `mergeMap`) solo dentro de `InboxStore`.
-- **Por qué:** Cada herramienta donde es mejor. La plantilla no sabe de RxJS.
-- **Consecuencias y trade-offs:** Quien mantenga el store debe conocer ambos modelos.
-- **Dónde se ve:** `application/inbox.store.ts`, `application/filing.store.ts`.
+Los 50.000 registros se generan como función de una semilla y un índice. En memoria solo hay arreglos compactos con prioridad y fechas, y el objeto JSON se arma por página. Así el reparto es exacto (10, 30 y 60 % de prioridad, 5 sedes por igual), el resultado es determinista y la simulación no gasta decenas de megabytes.
 
-### D-10 Formulario propio con signals, validación en el dominio
-- **Tema:** patrón
-- **Contexto:** Reglas por tipo de documento, CIE-10, teléfono y longitud de la justificación. Los errores 422 van junto a cada campo.
-- **Alternativas consideradas:** Reactive Forms (conocido, más código para errores del servidor y sin signals). Formularios de señales de Angular (aún experimentales). Signals propios con una función pura de validación.
-- **Decisión:** `validateFiling` en el dominio devuelve un mensaje por campo. `FilingStore` combina errores locales (tras `blur` o tras intentar enviar) con los del servidor (que ganan hasta que se edita el campo).
-- **Por qué:** Las reglas se prueban sin DOM y se reutilizan si cambia la tecnología de formularios.
-- **Consecuencias y trade-offs:** Se pierden utilidades de Angular Forms (estado `dirty`, `pristine`). Se acepta por simplicidad.
-- **Dónde se ve:** `domain/filing.ts`, `application/filing.store.ts`.
+Cada respuesta del contrato se puede provocar con un escenario (`POST /__mock/scenario`), que el README documenta. Esos endpoints `/__mock/*` son solo de desarrollo y no pertenecen al contrato.
 
-### D-11 Sesión: conservar el borrador y no renovar la sesión a escondidas
-- **Tema:** seguridad
-- **Contexto:** Los analistas pierden lo digitado cuando expira la sesión durante llamadas largas. Los equipos son compartidos.
-- **Alternativas consideradas:** Guardar el borrador en `sessionStorage` (prohibido por el enunciado para datos del afiliado). Hacer `GET /sesion` cada pocos minutos para mantener la sesión viva (resuelve el síntoma, pero deja equipos compartidos autenticados sin nadie delante). Mantener el borrador en memoria y manejar el 401.
-- **Decisión:** El borrador vive solo en un signal. Ante `SESION_EXPIRADA` se abre un diálogo modal que indica ingresar en otra pestaña (la cookie nueva sirve a las pestañas abiertas) y reintentar con el mismo borrador. El token CSRF se lee de la cookie en cada envío.
-- **Por qué:** Cumple «nada en almacenamiento» y no debilita la política de sesión de diez minutos.
-- **Consecuencias y trade-offs:** Si la pestaña se cierra o se recarga, el borrador se pierde. No hay aviso previo a la expiración (R-08).
-- **Dónde se ve:** `FilingStore.fail`, `session-expired-dialog.ts`, `csrf.interceptor.ts`.
+### Arquitectura
 
-### D-12 Privacidad de datos clínicos en el navegador
-- **Tema:** seguridad
-- **Contexto:** La justificación clínica tiene reserva legal. Los equipos son compartidos.
-- **Alternativas consideradas:** Dejar los valores por defecto del navegador (autocompletado y corrector pueden recordar o enviar texto).
-- **Decisión:** Los campos usan `autocomplete="off"`, `spellcheck="false"` y `autocapitalize="off"`. Tras radicar, el borrador se vacía y solo se conserva el comprobante. Los mensajes de error no incluyen datos del afiliado. La aplicación no usa `console.*`.
-- **Por qué:** Reduce lo que queda en el navegador de un equipo que usan varias personas.
-- **Consecuencias y trade-offs:** Se pierde la comodidad del corrector ortográfico. Algunos navegadores ignoran `autocomplete="off"` en ciertos campos.
-- **Dónde se ve:** `molecules/form-field.ts`, `FilingStore.submit`, `domain/api-problem.ts` (`userMessage`).
+La aplicación es hexagonal, con cuatro capas. `domain` contiene las reglas puras (plazos, validación de la radicación, errores). `application` contiene los casos de uso con signals y los puertos. `infrastructure` contiene los adaptadores HTTP y traduce el contrato, que está en español y `snake_case`, a un modelo de dominio en inglés. `presentation` contiene los componentes. Un puerto se enlaza con su adaptador en un solo lugar, `app.config.ts`, de modo que cambiar la API simulada por la real solo toca `infrastructure`, y las pruebas sustituyen el adaptador por un doble en memoria.
 
-### D-13 Errores del contrato traducidos en un solo lugar
-- **Tema:** arquitectura
-- **Contexto:** `application/problem+json` con cinco tipos. Las pantallas deben reaccionar distinto (reintentar, mostrar por campo, pedir ingreso).
-- **Alternativas consideradas:** Interceptor global que muestra avisos (acopla la UI al transporte). Cada llamada interpreta el HttpErrorResponse (se repite).
-- **Decisión:** `toApiProblem` convierte el error HTTP en un `ApiProblem` del dominio, con tipo, errores por campo y segundos de `Retry-After`. Los stores deciden qué hacer.
-- **Por qué:** Un solo punto de traducción, con pruebas, y el dominio no conoce HTTP.
-- **Consecuencias y trade-offs:** El cuerpo original no se conserva (a propósito, para no filtrar datos).
-- **Dónde se ve:** `infrastructure/problem-mapper.ts`, `domain/api-problem.ts`.
+La presentación sigue Atomic Design (átomos, moléculas, organismos y páginas) para que cada pieza repetida tenga un sitio claro. El código y los nombres de archivo están en inglés y los textos visibles en español. El costo de todo esto es más archivos y un mapeo entre el contrato y el dominio, que se acepta por el aislamiento.
 
-### D-14 Accesibilidad como requisito de diseño
-- **Tema:** diseño
-- **Contexto:** WCAG 2.2 AA, usuarios con dificultades de visión, Chrome, Edge y Firefox.
-- **Alternativas consideradas:** Corregir al final con axe (detecta solo una parte). Construirla desde el inicio.
-- **Decisión:** Estructura semántica con un `h1` por página, enlace «Saltar al contenido», foco movido al contenido tras navegar, etiquetas y ayudas ligadas con `aria-describedby`, `aria-invalid`, resumen de errores con foco, `<dialog>` nativo, estado anunciado con `role="status"`, etiquetas de texto además del color, tabla con `role="table"` y `aria-rowcount`/`aria-rowindex` para la lista virtual, foco visible grueso, `prefers-reduced-motion`, tema de alto contraste, tamaños en `rem`.
-- **Por qué:** Es más barato y más fiable que remendar. El `<dialog>` modal gestiona el foco sin código extra.
-- **Consecuencias y trade-offs:** Más marcado en plantillas. La lista virtual con filas de alto fijo tiene límites con zoom alto (R-04).
-- **Dónde se ve:** `presentation/`, `src/styles.css`, `app.html`.
+### Requerimientos de negocio
 
-### D-15 Pruebas: unitarias por capa en `src/testing`, con AAA y lenguaje del dominio
-- **Tema:** pruebas
-- **Contexto:** Pruebas de componentes, formulario y reglas, con un solo comando.
-- **Alternativas consideradas:** Pruebas junto a cada archivo (convención de Angular, quedan dispersas). Carpeta aparte (decisión del equipo de la prueba).
-- **Decisión:** Las pruebas viven en `src/testing/{domain,application,infrastructure}`, con dobles en memoria en `src/testing/fakes.ts`. Cada prueba separa Arrange, Act y Assert y nombra una regla del negocio («ignores the late response of an older query (INC-2291)»). Vitest corre con `npm test`.
-- **Por qué:** Los dobles se enchufan en los puertos, así que los stores se prueban sin HTTP. El nombre de la prueba documenta la regla.
-- **Consecuencias y trade-offs:** No hay pruebas de componentes de presentación con DOM; la presentación se cubre con las e2e (ver Verificación).
-- **Dónde se ve:** `src/testing/`.
+**Bandeja.** La coordinadora debe recorrer 50.000 solicitudes en la misma vista, y el piloto descartado tardó 612 ms de INP con solo 200 filas. Se descartaron la paginación clásica (el enunciado pide una sola vista), cargar todo (30 MB y un límite de 30 peticiones por minuto) y el scroll infinito sin virtualización (el DOM crece sin límite). Se usó un virtual scroll con un arreglo de 50.000 posiciones que se llenan a medida que se piden páginas de 100 filas. Las filas todavía sin datos se ven como esqueletos. El DOM siempre tiene unas pocas filas y la barra de desplazamiento permite saltar a cualquier punto. La solicitud «por vencer» y la «vencida» se distinguen con una etiqueta de texto, no solo con color.
 
-### D-16 Playwright para e2e, accesibilidad y rendimiento
-- **Tema:** pruebas
-- **Contexto:** El enunciado pide una revisión automática de accesibilidad y una medición de rendimiento con la vista de más registros.
-- **Alternativas consideradas:** Cypress (sin Firefox y Edge en las mismas condiciones). Lighthouse CI (mide cargas, no interacciones).
-- **Decisión:** Playwright con `@axe-core/playwright` (etiquetas WCAG 2.0 a 2.2 AA) y una prueba que recorre las 500 páginas, escribe en el buscador y mide la mayor duración de interacción y la memoria con CDP.
-- **Por qué:** Un solo marco para flujos, accesibilidad y rendimiento en los tres navegadores.
-- **Consecuencias y trade-offs:** Las e2e son lentas y comparten una API simulada, por eso corren en serie.
-- **Dónde se ve:** `e2e/`, `playwright.config.ts`.
+**Búsqueda concurrente.** La causa del incidente INC-2291 (ver `INCIDENTE.md`) fue pintar las respuestas en el orden en que llegaban. Por eso cada cambio de consulta inicia una nueva «generación» con `switchMap`, que cancela la petición anterior. Las filas y la consulta a la que pertenecen viven en un único objeto de estado, así que no pueden quedar de consultas distintas, y al buscar se ocultan las filas viejas. Además se espera 300 ms a que la persona deje de escribir y se exigen 3 caracteres, lo que baja las peticiones y la presión sobre el límite de 30 por minuto. La alternativa de comparar un contador de peticiones ignoraba la respuesta vieja, pero dejaba viva la petición.
 
-### D-17 Presupuesto de tamaño
-- **Tema:** rendimiento
-- **Contexto:** Máximo 250 KB de JavaScript inicial comprimido.
-- **Alternativas consideradas:** Presupuesto de Angular de 250 kB (mide tamaño sin comprimir, rechazaría un bundle válido).
-- **Decisión:** Presupuesto de Angular de aviso a 400 kB y error a 700 kB sin comprimir como red de seguridad. La cifra del requisito se verifica con el tamaño de transferencia que informa `ng build`: 81,55 kB. Las pantallas se cargan de forma perezosa.
-- **Por qué:** Un margen holgado en bruto no sirve de garantía por sí solo. La medida comprimida sí.
-- **Consecuencias y trade-offs:** El presupuesto no falla si el comprimido pasa de 250 kB. Falta automatizar esa comprobación.
-- **Dónde se ve:** `angular.json`, salida de `npm run build`.
+**Resultados incompletos.** Cuando la API informa `completo=false`, la pantalla muestra un aviso con las sedes que no respondieron y un botón para consultar de nuevo, porque una coordinadora podría creer que una sede no tiene solicitudes por vencer.
 
-### D-18 Idioma: código en inglés, interfaz en español
-- **Tema:** proceso
-- **Contexto:** Instrucción del equipo.
-- **Alternativas consideradas:** Todo en español (cerca del negocio, mezcla con la API de Angular). Todo en inglés (incluye la interfaz, no sirve a los usuarios).
-- **Decisión:** Identificadores, archivos y comentarios en inglés. Textos visibles en español colombiano. Los nombres del contrato (español) quedan confinados al adaptador HTTP.
-- **Por qué:** El código se lee con las palabras de Angular y de las bibliotecas. El adaptador traduce el contrato.
-- **Consecuencias y trade-offs:** Hay que traducir al mapear (`prioridad` a `priority`, `URGENTE` a `URGENT`).
-- **Dónde se ve:** `infrastructure/http-requests.repository.ts`.
+**Formulario.** Las reglas de validación (formato de documento por tipo, CIE-10, teléfono, longitud de la justificación) están en una función pura del dominio, que se prueba sin DOM. Se descartaron Reactive Forms (más código para los errores del servidor y sin signals) y los formularios de señales de Angular (aún experimentales). El store del formulario muestra los errores locales tras salir del campo o tras intentar enviar, y los errores 422 del servidor junto a cada campo hasta que la persona lo edita.
 
-### D-19 Proceso: commits agrupados y herramienta de apoyo
-- **Tema:** proceso
-- **Contexto:** El historial de commits se revisa.
-- **Alternativas consideradas:** Un solo commit al final. Commits por archivo.
-- **Decisión:** Rama `feature/technical-test`, Conventional Commits, un commit por unidad coherente (andamiaje, dominio, API simulada, infraestructura, aplicación, presentación, pruebas). Ponytail (reglas de estilo para el asistente) se instaló como guía de steering para escribir el código; no es dependencia del proyecto.
-- **Por qué:** El historial cuenta la construcción por capas.
-- **Consecuencias y trade-offs:** Algunos commits agrupan varios archivos.
-- **Dónde se ve:** `git log`, `.kiro/steering/ponytail.md`.
+**Sesión que expira.** Los analistas perdían lo digitado en las llamadas largas. El borrador vive solo en un signal y no se toca ante un 401. Un diálogo modal explica cómo ingresar en otra pestaña (la cookie nueva sirve a las pestañas abiertas) y reintentar con el mismo borrador. El token CSRF se lee de la cookie en cada envío, para tomar el valor nuevo. Se descartó guardar el borrador en `sessionStorage`, porque el enunciado lo prohíbe. También se descartó un «keep-alive» que renueve la sesión cada pocos minutos, porque dejaría autenticados los equipos compartidos sin nadie delante.
 
-### D-20 Lo que decidí no hacer: Dexie / IndexedDB
-- **Tema:** datos
-- **Contexto:** Se permitía un repositorio local en IndexedDB solo si fuera estrictamente necesario.
-- **Alternativas consideradas:** Guardar borradores o páginas en IndexedDB.
-- **Decisión:** No usarlo.
-- **Por qué:** El enunciado prohíbe guardar datos del afiliado o de la solicitud en el almacenamiento del navegador. Nada de lo pedido lo requiere.
-- **Consecuencias y trade-offs:** No hay recuperación de borradores tras cerrar la pestaña.
-- **Dónde se ve:** ausencia de dependencia; una prueba e2e comprueba que no hay almacenamiento.
+**Datos sensibles.** Los datos del afiliado y la justificación clínica solo existen en memoria. Los campos desactivan el autocompletado, el corrector ortográfico y la capitalización automática. Al radicar con éxito, el borrador se vacía y solo queda el comprobante con el id y la fecha límite. Los mensajes de error nunca incluyen datos del afiliado, y la aplicación no usa `console`.
 
-## Verificación: qué probé, qué no y por qué
+**Accesibilidad.** Se trató como requisito de diseño y no como una revisión final. Hay un único `h1` por página, un enlace para saltar al contenido, y el foco se mueve al contenido tras navegar, al resumen de errores o al comprobante. Cada campo tiene etiqueta y ayuda ligadas con `aria-describedby`, y los errores se marcan con `aria-invalid` y con el texto «Error:». La tabla virtual usa `role="table"` con `aria-rowcount` y `aria-rowindex`, el aviso de sesión usa un `<dialog>` nativo, y hay un tema de alto contraste, foco grueso y respeto por `prefers-reduced-motion`. Las alturas están en `rem` para seguir el tamaño de letra del navegador. El diseño es adaptable: bajo 64 rem cada fila pasa a una tarjeta apilada.
 
-Probado y pasando:
+### Pruebas y verificación
 
-- `npm test`: 61 pruebas unitarias (dominio, stores y adaptador HTTP). Pasan.
-- `npm run build`: compila. JavaScript inicial 299,59 kB sin comprimir, 81,55 kB comprimido.
-- API simulada: comprobé a mano la respuesta de `GET /solicitudes` (50.000 en total, cookie `XSRF-TOKEN`) y la búsqueda «ramirez» (3.934 coincidencias).
+Las pruebas unitarias están en `src/testing/`, separadas por capa, con los dobles en memoria en `fakes.ts`. Cada una sigue el patrón Arrange, Act, Assert y su nombre describe una regla del negocio (por ejemplo, «ignores the late response of an older query (INC-2291)»). Hay pruebas del dominio, de los dos stores y del adaptador HTTP. Las e2e de Playwright cubren los flujos principales, la revisión de accesibilidad con axe y una medición de rendimiento que recorre las 500 páginas.
 
-Escrito pero no verificado por completo:
+Qué se probó y pasa: las 61 pruebas unitarias con `npm test`; la compilación de producción; y a mano, la respuesta de la API simulada (50.000 en total, cookie XSRF y 3.934 coincidencias con «ramirez»).
 
-- Pruebas e2e (`e2e/`). Una primera ejecución en Chromium dejó 8 pruebas pasando y 3 fallando. Las causas eran un error de la API simulada (los errores forzados los consumía la petición de `/sesion`) y un error en una prueba (una promesa dentro de un objeto). Se corrigieron, pero no volví a ejecutar la suite por falta de tiempo.
-- Revisión automática de accesibilidad con axe y medición de rendimiento (INP y memoria con 50.000 filas): escritas, no ejecutadas. No hay números medidos todavía.
-- Firefox y Edge: configurados en Playwright, no ejecutados.
+Qué está escrito pero sin verificar: las e2e. Una primera ejecución en Chromium dio 8 pruebas pasando y 3 fallando. Se corrigieron las causas (la petición de `/sesion` consumía los errores forzados de la API simulada, y una prueba tenía una promesa dentro de un objeto), pero no se volvió a ejecutar. La revisión con axe y la medición de INP y memoria no se han ejecutado, así que no hay números. Firefox y Edge están configurados y no se ejecutaron.
 
-No probado:
+Qué no se probó: lector de pantalla, zoom de texto al 200 y 400 %, equipos reales de 4 GB con Edge, ni pruebas de componentes con DOM (la presentación depende hoy de las e2e).
 
-- Lector de pantalla (NVDA, VoiceOver), zoom de texto al 200 % y 400 %, usuarios reales.
-- Equipos de 4 GB de RAM con Edge y latencia de 300 ms.
-- Pruebas de componentes de presentación con DOM (no hay; ver D-15).
+El presupuesto de tamaño de Angular mide el tamaño sin comprimir, así que se dejó holgado (aviso a 400 kB y error a 700 kB) y el límite de 250 KB comprimidos se verifica con el tamaño de transferencia que informa `ng build`. Falta automatizar esa comprobación.
+
+### Proceso
+
+El trabajo se hizo en la rama `feature/technical-test` con Conventional Commits, un commit por unidad coherente (andamiaje, dominio, API simulada, infraestructura, aplicación, presentación, pruebas y documentos).
 
 ## Lo que dejé fuera y por qué
 
-- Reasignación de solicitudes y filtro por prioridad: no se piden.
-- Aviso previo a la expiración de la sesión y reintento automático ante 429: ver R-03 y R-08.
-- Pantalla de detalle: la deja documentada `GUIA-EXTENSION.md`, no implementada.
-- Internacionalización, rutas protegidas por rol, almacenamiento local, observabilidad.
+La reasignación de solicitudes, el filtro por prioridad y la pantalla de detalle no se piden, y el detalle queda explicado en `GUIA-EXTENSION.md`. Tampoco hay aviso previo a la expiración de la sesión, reintento automático ante un 429, rutas protegidas por rol ni almacenamiento local. Los riesgos asociados están en `RIESGOS.md`.
 
 ## Si tuviera más tiempo
 
-1. Ejecutar y corregir la suite e2e en los tres navegadores, incluyendo axe y la medición de rendimiento, y registrar los números.
-2. Automatizar la comprobación de 250 KB comprimidos en la compilación.
+1. Ejecutar y corregir las e2e en los tres navegadores, incluidas axe y la medición de rendimiento, y registrar los números.
+2. Automatizar la comprobación de los 250 KB comprimidos en la compilación.
 3. Pruebas de componentes con DOM para la tabla y el formulario.
-4. Reintento automático con `Retry-After`, y recarga si cambia el total entre páginas.
+4. Reintento automático con `Retry-After` y recarga si el total cambia entre páginas.
 5. Vaciar el borrador por inactividad y avisar antes de que expire la sesión.
-6. Pruebas manuales de accesibilidad con lector de pantalla y zoom.
+6. Pruebas manuales con lector de pantalla y zoom.
