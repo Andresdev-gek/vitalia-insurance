@@ -6,7 +6,6 @@ import { CATALOG, Dataset, SITES, toBogotaIso } from './dataset.ts';
 
 const PORT = Number(process.env['MOCK_PORT'] ?? 3000);
 const SESSION_IDLE_MS = 10 * 60_000;
-const RATE_LIMIT = 30;
 const PLAZO_MS: Record<string, number> = { URGENTE: 6 * 3_600_000, PRIORITARIA: 48 * 3_600_000, PROGRAMADA: 5 * 86_400_000 };
 
 type ProblemType = 'SESION_EXPIRADA' | 'CSRF_INVALIDO' | 'VALIDACION' | 'LIMITE_PETICIONES' | 'NO_DISPONIBLE';
@@ -19,6 +18,8 @@ interface Scenario {
   sitesWithoutResponse: string[];
   forceError: { type: ProblemType; times: number } | null;
   role: 'COORDINADOR' | 'ANALISTA';
+  /** The real gateway allows 30 per user per minute (CONTEXT.md §4.2). */
+  rateLimitPerMinute: number;
 }
 
 const defaults = (): Scenario => ({
@@ -27,6 +28,7 @@ const defaults = (): Scenario => ({
   sitesWithoutResponse: [],
   forceError: null,
   role: 'COORDINADOR',
+  rateLimitPerMinute: 30,
 });
 
 let scenario = defaults();
@@ -62,9 +64,9 @@ async function readJson(req: IncomingMessage): Promise<any> {
 const cookieOf = (req: IncomingMessage, name: string) => req.headers.cookie?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
 
 /** Gateway behavior shared by every /api/v1 route. Returns false when it already answered. */
-function gateway(req: IncomingMessage, res: ServerResponse): boolean {
+function gateway(req: IncomingMessage, res: ServerResponse, forceable: boolean): boolean {
   const now = Date.now();
-  if (scenario.forceError && scenario.forceError.times > 0) {
+  if (forceable && scenario.forceError && scenario.forceError.times > 0) {
     const { type } = scenario.forceError;
     scenario.forceError.times--;
     if (type === 'SESION_EXPIRADA') sessionValid = false;
@@ -86,7 +88,7 @@ function gateway(req: IncomingMessage, res: ServerResponse): boolean {
     return false;
   }
   requestTimes = requestTimes.filter((t) => now - t < 60_000);
-  if (requestTimes.length >= RATE_LIMIT) {
+  if (requestTimes.length >= scenario.rateLimitPerMinute) {
     problem(res, 'LIMITE_PETICIONES', 'Más de 30 peticiones por minuto.', undefined, { 'Retry-After': String(Math.ceil((60_000 - (now - requestTimes[0])) / 1000)) });
     return false;
   }
@@ -110,7 +112,7 @@ function validate(body: any) {
 }
 
 async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL) {
-  if (!gateway(req, res)) return;
+  if (!gateway(req, res, url.pathname.endsWith('/solicitudes'))) return;
   const q = url.searchParams.get('q') ?? '';
   await sleep(scenario.latencyMs + (scenario.raceByQueryLength ? Math.max(0, 8 - q.length) * 500 : 0));
   const path = url.pathname.replace('/api/v1', '');
