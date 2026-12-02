@@ -1,9 +1,9 @@
 import { Observable, Subject, of } from 'rxjs';
-import { RequestsRepository, type RequestsPage, type RequestsQuery } from '../application/ports/requests.repository';
-import { SessionRepository } from '../application/ports/session.repository';
-import type { AuthorizationRequest } from '../domain/authorization-request';
-import type { FilingCommand, FilingReceipt } from '../domain/filing';
-import type { Session } from '../domain/session';
+import { RequestsRepository, type RequestsPage, type RequestsQuery } from '../app/application/ports/requests.repository';
+import { SessionRepository } from '../app/application/ports/session.repository';
+import type { AuthorizationRequest } from '../app/domain/authorization-request';
+import type { FilingCommand, FilingReceipt } from '../app/domain/filing';
+import type { Session } from '../app/domain/session';
 
 export function aRequest(overrides: Partial<AuthorizationRequest> = {}): AuthorizationRequest {
   return {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateDeadline, expiryOf } from './authorization-request';
+import { calculateDeadline, expiryOf } from '../../app/domain/authorization-request';
 
 describe('Authorization request deadline', () => {
   const filedAt = new Date('2026-11-18T08:41:10-05:00');

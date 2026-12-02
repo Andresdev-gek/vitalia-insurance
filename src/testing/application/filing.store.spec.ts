@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ApiProblem } from '../domain/api-problem';
-import type { FilingDraft, FilingReceipt } from '../domain/filing';
-import { FakeRequestsRepository } from '../testing/fakes';
-import { FilingStore } from './filing.store';
-import { RequestsRepository } from './ports/requests.repository';
+import { ApiProblem } from '../../app/domain/api-problem';
+import type { FilingDraft, FilingReceipt } from '../../app/domain/filing';
+import { FakeRequestsRepository } from '../fakes';
+import { FilingStore } from '../../app/application/filing.store';
+import { RequestsRepository } from '../../app/application/ports/requests.repository';
 
 const validDraft: FilingDraft = {
   documentType: 'CC',

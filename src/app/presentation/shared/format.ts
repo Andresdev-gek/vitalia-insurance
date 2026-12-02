@@ -3,6 +3,10 @@ import type { Priority, RequestStatus } from '../../domain/authorization-request
 
 const dateTime = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota' });
 
+const integer = new Intl.NumberFormat('es-CO');
+
+export const formatNumber = (n: number) => integer.format(n);
+
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 
 export const PRIORITY_LABEL: Record<Priority, string> = { URGENT: 'Urgente', PRIORITY: 'Prioritaria', SCHEDULED: 'Programada' };

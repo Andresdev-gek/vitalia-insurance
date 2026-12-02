@@ -2,10 +2,10 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiProblem } from '../domain/api-problem';
-import { toFilingCommand } from '../domain/filing';
-import { csrfInterceptor } from './csrf.interceptor';
-import { HttpRequestsRepository } from './http-requests.repository';
+import { ApiProblem } from '../../app/domain/api-problem';
+import { toFilingCommand } from '../../app/domain/filing';
+import { csrfInterceptor } from '../../app/infrastructure/csrf.interceptor';
+import { HttpRequestsRepository } from '../../app/infrastructure/http-requests.repository';
 
 const dto = {
   id: 'AUT-2026-0004812',

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiProblem } from '../domain/api-problem';
-import { FakeRequestsRepository, aPage } from '../testing/fakes';
-import { InboxStore, SEARCH_DEBOUNCE_MS } from './inbox.store';
-import { RequestsRepository } from './ports/requests.repository';
+import { ApiProblem } from '../../app/domain/api-problem';
+import { FakeRequestsRepository, aPage } from '../fakes';
+import { InboxStore, SEARCH_DEBOUNCE_MS } from '../../app/application/inbox.store';
+import { RequestsRepository } from '../../app/application/ports/requests.repository';
 
 describe('Inbox of open requests', () => {
   let repository: FakeRequestsRepository;

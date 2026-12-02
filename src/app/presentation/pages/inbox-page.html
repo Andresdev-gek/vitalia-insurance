@@ -16,7 +16,7 @@
     @if (state().status === 'loading') {
       Buscando solicitudes…
     } @else if (state().status === 'ready') {
-      {{ state().total | number: '1.0-0' : 'es-CO' }} solicitudes abiertas@if (state().query) { para «{{ state().query }}» }
+      {{ format(state().total) }} solicitudes abiertas@if (state().query) { para «{{ state().query }}» }
     }
   </p>
 

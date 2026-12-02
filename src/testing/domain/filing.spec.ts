@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_DRAFT, toFilingCommand, validateFiling, type FilingDraft } from './filing';
+import { EMPTY_DRAFT, toFilingCommand, validateFiling, type FilingDraft } from '../../app/domain/filing';
 
 const validDraft: FilingDraft = {
   documentType: 'CC',
