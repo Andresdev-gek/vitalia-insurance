@@ -1,0 +1,60 @@
+@if (store.status() === 'filed' && store.receipt(); as receipt) {
+  <app-alert variant="info">
+    <h2 id="filing-success" tabindex="-1" class="text-xl font-bold">Solicitud radicada</h2>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      <dt class="font-semibold">Número de radicado</dt>
+      <dd class="font-mono">{{ receipt.id }}</dd>
+      <dt class="font-semibold">Fecha límite de respuesta</dt>
+      <dd><time [attr.datetime]="receipt.deadline">{{ formatDateTime(receipt.deadline) }}</time></dd>
+    </dl>
+    <p>Los datos del afiliado ya se borraron del formulario.</p>
+    <button type="button" class="btn btn-primary" (click)="store.startOver()">Radicar otra solicitud</button>
+  </app-alert>
+} @else {
+  <form novalidate class="flex flex-col gap-6" (submit)="submit($event)" aria-describedby="form-note">
+    <p id="form-note">Los campos marcados con <span aria-hidden="true">*</span><span class="sr-only">asterisco</span> son obligatorios.</p>
+
+    @if (summary().length) {
+      <div id="error-summary" tabindex="-1" role="alert" class="alert alert-error alert-soft items-start flex-col" aria-labelledby="error-summary-title">
+        <h2 id="error-summary-title" class="font-bold">Revisa {{ summary().length === 1 ? 'este campo' : 'estos campos' }} antes de radicar</h2>
+        <ul class="list-disc pl-5">
+          @for (item of summary(); track item.field) {
+            <li><button type="button" class="link font-medium text-start" (click)="focusField(item.field)">{{ item.label }}: {{ item.message }}</button></li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (store.failure(); as failure) {
+      <app-alert variant="error"><p>{{ failure }}</p></app-alert>
+    }
+
+    <fieldset class="flex flex-col gap-4">
+      <legend class="text-lg font-bold mb-2">Afiliado</legend>
+      <div class="grid gap-4 md:grid-cols-2">
+        <app-form-field label="Tipo de documento" kind="select" [options]="documentTypes" [value]="store.draft().documentType" (valueChange)="store.setField('documentType', $any($event))" (blurred)="store.markTouched('documentType')" [error]="store.errors().documentType" />
+        <app-form-field label="Número de documento" inputMode="text" [maxLength]="12" [value]="store.draft().documentNumber" (valueChange)="store.setField('documentNumber', $event)" (blurred)="store.markTouched('documentNumber')" [error]="store.errors().documentNumber" />
+      </div>
+    </fieldset>
+
+    <fieldset class="flex flex-col gap-4">
+      <legend class="text-lg font-bold mb-2">Solicitud</legend>
+      <div class="grid gap-4 md:grid-cols-2">
+        <app-form-field label="Servicio" kind="select" [options]="services" [value]="store.draft().serviceCode" (valueChange)="store.setField('serviceCode', $event)" (blurred)="store.markTouched('serviceCode')" [error]="store.errors().serviceCode" />
+        <app-form-field label="Prioridad" kind="select" hint="El plazo de respuesta corre desde que se radica." [options]="priorities" [value]="store.draft().priority" (valueChange)="store.setField('priority', $any($event))" (blurred)="store.markTouched('priority')" [error]="store.errors().priority" />
+        <app-form-field label="Diagnóstico CIE-10" hint="Una letra, dos dígitos y, opcionalmente, punto y un dígito. Ejemplo: K80.2" [maxLength]="5" [value]="store.draft().diagnosisCie10" (valueChange)="store.setField('diagnosisCie10', $event)" (blurred)="store.markTouched('diagnosisCie10')" [error]="store.errors().diagnosisCie10" />
+        <app-form-field label="Teléfono de contacto" kind="tel" inputMode="numeric" hint="10 dígitos, sin espacios ni guiones." [maxLength]="10" [value]="store.draft().contactPhone" (valueChange)="store.setField('contactPhone', $event)" (blurred)="store.markTouched('contactPhone')" [error]="store.errors().contactPhone" />
+      </div>
+      <app-form-field label="Justificación clínica" kind="textarea" [hint]="justificationHint" [maxLength]="2000" [value]="store.draft().clinicalJustification" (valueChange)="store.setField('clinicalJustification', $event)" (blurred)="store.markTouched('clinicalJustification')" [error]="store.errors().clinicalJustification" />
+      <p class="text-sm" aria-hidden="true">{{ justificationLength() }} de 2000 caracteres</p>
+    </fieldset>
+
+    <div>
+      <button type="submit" class="btn btn-primary btn-lg" [disabled]="store.status() === 'submitting'">
+        @if (store.status() === 'submitting') { <span class="loading loading-spinner" aria-hidden="true"></span> Radicando… } @else { Radicar solicitud }
+      </button>
+    </div>
+  </form>
+}
+
+<app-session-expired-dialog [open]="store.status() === 'session-expired'" (retry)="store.submit()" (dismissed)="store.dismissSessionNotice()" />

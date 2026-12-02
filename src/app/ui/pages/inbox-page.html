@@ -1,0 +1,71 @@
+<section aria-labelledby="inbox-title" class="flex flex-col gap-4">
+  <div>
+    <h1 id="inbox-title" class="text-2xl font-bold">Bandeja de solicitudes abiertas</h1>
+    <p>Regional Centro, ordenadas por fecha límite: las más urgentes aparecen primero.</p>
+  </div>
+
+  <div>
+    <app-search-box
+      label="Buscar por afiliado"
+      help="Escribe al menos 3 letras del nombre o 3 dígitos del documento."
+      [(value)]="store.text"
+    />
+  </div>
+
+  <p class="font-medium" role="status" aria-live="polite">
+    @if (state().status === 'loading') {
+      Buscando solicitudes…
+    } @else if (state().status === 'ready') {
+      {{ state().total | number: '1.0-0' : 'es-CO' }} solicitudes abiertas@if (state().query) { para «{{ state().query }}» }
+    }
+  </p>
+
+  @if (state().status === 'ready' && !state().complete) {
+    <app-alert variant="warning">
+      <p class="font-semibold">Resultados parciales</p>
+      <p>Estas sedes no respondieron a tiempo: {{ sites() }}. El total y la lista solo incluyen las sedes que respondieron.</p>
+      <button type="button" class="btn btn-sm" (click)="store.retry()">Consultar de nuevo</button>
+    </app-alert>
+  }
+
+  @if (state().pageError; as problem) {
+    <app-alert variant="error">
+      <p>{{ message(problem) }} Algunas filas no se pudieron cargar.</p>
+      <button type="button" class="btn btn-sm" (click)="store.retryPages()">Reintentar</button>
+    </app-alert>
+  }
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="flex flex-col gap-3" aria-hidden="true">
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="skeleton h-16 w-full"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-alert variant="error">
+        <p class="font-semibold">No se pudo cargar la bandeja</p>
+        <p>{{ message(state().error) }}</p>
+        @if (state().error?.type === 'SESSION_EXPIRED') {
+          <a class="link" href="/ingresar" target="_blank" rel="noopener">Iniciar sesión (se abre en una pestaña nueva)</a>
+        }
+        <button type="button" class="btn btn-sm btn-primary" (click)="store.retry()">Reintentar</button>
+      </app-alert>
+    }
+    @case ('ready') {
+      @if (store.isEmpty()) {
+        <app-alert variant="info">
+          <p class="font-semibold">No hay solicitudes para mostrar</p>
+          @if (state().query) {
+            <p>Ninguna solicitud abierta coincide con «{{ state().query }}». Revisa la ortografía o prueba con el número de documento.</p>
+          } @else {
+            <p>La regional no tiene solicitudes abiertas.</p>
+          }
+        </app-alert>
+      } @else {
+        <app-requests-table [rows]="state().rows" [label]="tableLabel()" (rangeChange)="store.loadRange($event.start, $event.end)" />
+      }
+    }
+  }
+</section>

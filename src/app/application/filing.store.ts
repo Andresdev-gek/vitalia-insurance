@@ -60,6 +60,11 @@ export class FilingStore {
     });
   }
 
+  /** The analyst closed the session notice without retrying; the draft stays editable. */
+  dismissSessionNotice() {
+    if (this.status() === 'session-expired') this.status.set('editing');
+  }
+
   /** Starts a new filing after a success. */
   startOver() {
     this.receipt.set(null);

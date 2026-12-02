@@ -1,0 +1,58 @@
+<div role="table" [attr.aria-label]="label()" [attr.aria-rowcount]="rows().length + 1" class="border border-base-300 rounded-box bg-base-100 overflow-hidden">
+  <div role="rowgroup" class="sr-only lg:not-sr-only">
+    <div role="row" class="inbox-grid bg-base-200 font-semibold px-4 py-3">
+      <div role="columnheader">Solicitud</div>
+      <div role="columnheader">Afiliado</div>
+      <div role="columnheader">Servicio</div>
+      <div role="columnheader">Prioridad</div>
+      <div role="columnheader">Sede</div>
+      <div role="columnheader">Estado</div>
+      <div role="columnheader">Fecha límite</div>
+    </div>
+  </div>
+
+  <cdk-virtual-scroll-viewport
+    role="rowgroup"
+    tabindex="0"
+    aria-label="Filas de solicitudes. Usa las flechas arriba y abajo, Re Pág, Av Pág, Inicio y Fin para recorrerlas."
+    [itemSize]="itemSize()"
+    minBufferPx="600"
+    maxBufferPx="1200"
+    class="h-[65vh] min-h-80"
+  >
+    <div
+      *cdkVirtualFor="let row of rows(); let i = index; trackBy: byIndex"
+      role="row"
+      class="inbox-grid px-4 py-2 border-b border-base-300 overflow-hidden"
+      [style.height.rem]="rowRem()"
+      [attr.aria-rowindex]="i + 2"
+      [attr.aria-busy]="row ? null : 'true'"
+    >
+      @if (row; as r) {
+        <div role="cell" class="font-mono font-semibold break-all">{{ r.id }}</div>
+        <div role="cell">
+          <span class="block font-medium">{{ r.member.name }}</span>
+          <span class="block text-sm opacity-80">{{ r.member.documentType }} {{ r.member.documentNumber }}</span>
+        </div>
+        <div role="cell">
+          <span class="lg:hidden text-xs font-semibold uppercase opacity-80" aria-hidden="true">Servicio: </span>{{ r.service.name }}
+        </div>
+        <div role="cell"><app-priority-badge [priority]="r.priority" /></div>
+        <div role="cell">
+          <span class="lg:hidden text-xs font-semibold uppercase opacity-80" aria-hidden="true">Sede: </span>{{ site(r.site) }}
+        </div>
+        <div role="cell"><app-status-badge [status]="r.status" /></div>
+        <div role="cell">
+          <span class="lg:hidden text-xs font-semibold uppercase opacity-80" aria-hidden="true">Vence: </span>
+          <app-deadline-cell [request]="r" [now]="now()" />
+        </div>
+      } @else {
+        <div role="cell" class="col-span-full flex items-center gap-2">
+          <span class="loading loading-dots loading-sm" aria-hidden="true"></span>
+          <span class="sr-only">Cargando solicitud</span>
+          <span class="skeleton h-4 w-2/3"></span>
+        </div>
+      }
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>

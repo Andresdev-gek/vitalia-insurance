@@ -32,6 +32,18 @@
   --border: 2px;
 }
 
+/* One grid for the table header and its rows: stacked card below 64rem, 7 columns above. */
+.inbox-grid {
+  display: grid;
+  gap: 0.25rem 1rem;
+}
+@media (min-width: 64rem) {
+  .inbox-grid {
+    grid-template-columns: 9.5rem minmax(0, 1.4fr) minmax(0, 1.4fr) 7rem 8rem 9rem 12rem;
+    align-items: center;
+  }
+}
+
 :root {
   scroll-padding-top: 5rem; /* WCAG 2.4.11: el foco no queda tapado por la cabecera fija */
 }
