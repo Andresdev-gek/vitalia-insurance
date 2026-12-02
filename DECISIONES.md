@@ -21,7 +21,7 @@ Inicio: 15:19 · Fin de la Parte 1: 15:48 · Fin: 16:20 (horas aproximadas, toma
 - **Tema:** stack
 - **Contexto:** El enunciado admite Angular, React o Vue. El equipo lo mantendrán personas que se inician.
 - **Alternativas consideradas:** React (ecosistema enorme, pero exige elegir muchas librerías y convenciones). Vue (curva suave, menos estructura impuesta). Angular (opinionado: DI, rutas, HTTP y pruebas vienen incluidos).
-- **Decisión:** Angular 22, sin NgModules, con signals para el estado y `OnPush` por defecto.
+- **Decisión:** Angular 22, sin NgModules, con signals para el estado.
 - **Por qué:** Una estructura impuesta reduce las decisiones que un desarrollador junior debe tomar y hace que las capas del diseño hexagonal tengan un sitio natural (DI para enlazar puertos con adaptadores).
 - **Consecuencias y trade-offs:** Más código de arranque que Vue. Angular pesa más, pero el JS inicial queda en 81,55 kB comprimido, lejos del tope de 250 KB.
 - **Dónde se ve:** `package.json`, `src/app/app.config.ts`.
